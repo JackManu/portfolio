@@ -9,12 +9,20 @@
     <h2 style="text-align:center; margin-bottom:30px;">
         Certifications
     </h2>
+    <!--<div class="container">-->
+    <!--<div class="row" style="display:flex !important"> -->
     <div class="container">
         <div class="row">
-            <div class="col-md-12 col-xs-12">
-                <div class="swiper-container cert-swiper">
-                    <div class="swiper-wrapper">
+            <!-- Full-width column -->
+            <div class="col-12">
+                <!-- Swiper navigation buttons -->
+                <div class="swiper-button-prev"></div>
+                <div class="swiper-button-next"></div>
 
+                <!-- Swiper container -->
+                <div class="swiper-container">
+                    <div class="swiper-wrapper">
+                        <!-- Example loop (replace with your template loop) -->
                         {% for cert in content['certificates'] %}
                         <div class="swiper-slide">
                             <iframe src="{{ cert }}#toolbar=0&navpanes=0"
@@ -22,45 +30,28 @@
                             </iframe>
                         </div>
                         {% endfor %}
-
                     </div>
                 </div>
-                <div class="swiper-button-next"></div>
-                <div class="swiper-button-prev"></div>
             </div>
         </div>
-        <div class="swiper-pagination"></div>
     </div>
-
 </section>
 <script src="static/js/jquery-2.1.1.js"></script>
 <script src="static/js/swiper.jquery.min.js"></script>
 <!-- Initialize Client Swiper -->
 <script>
-    var swiper1 = new Swiper('.cert-swiper', {
-        slidesPerView: 1,
-        paginationClickable: true,
-        nextButton: '.swiper-button-next',
-        prevButton: '.swiper-button-prev',
-        spaceBetween: 60,
-        // Responsive breakpoints
+    // Initialize Swiper
+    var swiper = new Swiper('.swiper-container', {
+        slidesPerView: 3, // Number of slides visible at once
+        spaceBetween: 20, // Space between slides
+        navigation: {
+            nextEl: '.swiper-button-next',
+            prevEl: '.swiper-button-prev',
+        },
         breakpoints: {
-            // when window width is <= 320px
-            320: {
-                slidesPerView: 1,
-                spaceBetween: 10,
-                pagination: '.swiper-pagination'
-            },
-            // when window width is <= 480px
-            480: {
-                slidesPerView: 1,
-                spaceBetween: 20
-            },
-            // when window width is <= 640px
-            640: {
-                slidesPerView: 1,
-                spaceBetween: 30
-            }
+            768: { slidesPerView: 3 },
+            576: { slidesPerView: 2 },
+            0: { slidesPerView: 1 }
         }
     });
 </script>

@@ -2,6 +2,8 @@ import sqlite3
 import os
 import json
 import logging
+import cProfile
+import profile
 from datetime import datetime, timezone, timedelta
 
 
@@ -77,7 +79,10 @@ class Portfolio_Base:
         # Initialize Database
         # ---------------------
         if not os.path.isfile(self.db):
-            self.create_db()
+            if 'scanner' in self.db:
+                self.create_db('STOCK_DB_CREATION')
+            else:
+                self.create_db('APP_DB_CREATION')
 
     def __del__(self):
         Portfolio_Base.del_instance_count(self.__class__.__name__)
@@ -126,7 +131,7 @@ class Portfolio_Base:
     # -------------------------------------------------
     # Create DB Objects from .config
     # -------------------------------------------------
-    def create_db(self):
+    def create_db(self,cfg_name):
         """
         Reads self.config['DB_CREATION']
         Executes each CREATE TABLE / INDEX statement.
@@ -136,7 +141,7 @@ class Portfolio_Base:
             cursor = db.cursor()
 
             try:
-                for stmt in self.config['APP_DB_CREATION']:
+                for stmt in self.config[cfg_name]:
                     cursor.execute(stmt)
                 db.commit()
                 cursor.execute("PRAGMA journal_mode=WAL;")

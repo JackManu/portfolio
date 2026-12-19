@@ -11,6 +11,7 @@ import requests
 import time
 import re
 import gc
+
 from pathlib import Path
 
 sys.path.insert(0,os.path.abspath('services'))
@@ -26,11 +27,15 @@ TEMPLATE_DIR='/home/JackManu/portfolio/templates'
 STATIC_DIR='/home/JackManu/portfolio/static'
 '''
 from services import Wikipedia_reader,Youtube_reader,My_DV,Pusher_handler,PortfolioException
+from services.scanner import scanner_bp
 #app = Flask(__name__,template_folder=TEMPLATE_DIR, static_folder=STATIC_DIR)
 app = Flask(__name__,template_folder=TEMPLATE_DIR, static_folder=STATIC_DIR)
 BASE_DIR = Path(__file__).resolve().parent
 DB_DIR = BASE_DIR / "DB"
+SITE_DB=DB_DIR / "site_db"
 secret_file = BASE_DIR / ".flask_key.txt"
+app.register_blueprint(scanner_bp)
+
 with open(secret_file, "r") as key:
     app.secret_key = key.readline().strip()
 
@@ -43,7 +48,7 @@ def get_routes():
                 routes_dict[rule.endpoint]={}
                 routes_dict[rule.endpoint]['rule']=rule.rule
                 routes_dict[rule.endpoint]['methods']=methods
-
+    print(f"ROUTES:  {json.dumps(routes_dict,indent=2)}")
     return dict(sorted(routes_dict.items(), key=lambda item: item[0]))
 @app.before_request
 def log_request():
@@ -488,7 +493,7 @@ def site_traffic():
 @app.route('/errors',methods=['GET','POST'])
 def errors():
     content={}
-    mydv=My_DV(db=session['site_db'],cfg=session['config'])
+    mydv=My_DV(db=SITE_DB,cfg=session['config'])
     stmt='select id,creation_date,type,module_name,error_text from errors order by id;'
     try:
         db_errors=mydv.exec_statement(stmt)

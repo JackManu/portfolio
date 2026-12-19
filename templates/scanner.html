@@ -1,0 +1,919 @@
+{% extends "index.html" %}
+{% block head %}
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="author" content="Untree.co">
+    <link rel="shortcut icon" href="favicon.png">
+
+    <meta name="description" content="" />
+    <meta name="keywords" content="" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=PT+Mono&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="static/styles/bootstrap.min.css">
+    <link rel="stylesheet" href="static/styles/owl.carousel.min.css">
+    <link rel="stylesheet" href="static/styles/owl.theme.default.min.css">
+    <link rel="stylesheet" href="static/styles/jquery.fancybox.min.css">
+    <link rel="stylesheet" href="static/fonts/icomoon/style.css">
+    <link rel="stylesheet" href="static/fonts/flaticon/font/flaticon.css">
+    <link rel="stylesheet" href="static/styles/aos.css">
+    <link rel="stylesheet" href="static/styles/style.css">
+
+    <title>Doug McIntosh</title>
+    <title>Scanner</title>
+
+    <!-- TradingView Lightweight Charts -->
+    <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+{% endblock head %}
+{% block title %}Doug McIntosh Site Details{% endblock title %}
+{% block site_selection %}{% endblock site_selection %}
+{% block content %}{% endblock content %}
+{% block main_nav_bar %}
+<a href="{{url_for('index')}}" class="logo m-0" style="color:black !important">Doug McIntosh Software Developer Seattle, WA<span class="text-primary">.</span></a>
+{% endblock main_nav_bar %}
+{% block search_results %}
+
+<h1>S&P 500 Scanner</h1>
+<div class="section">
+    <button id="loadScannerBtn" onclick="loadTickers()">Load Symbols</button>
+</div>
+
+<div id="chartTitle" style="
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+">
+    <h2 id="chartSymbolTitle"></h2>
+
+    <button id="openTradeModalBtn" style="
+        padding:6px 12px;
+        background:#007bff;
+        color:white;
+        border:none;
+        cursor:pointer;
+        border-radius:4px;
+    ">
+        Trade
+    </button>
+</div>
+<div class="chart-container">
+    <div id="chartContainer"></div>
+</div>
+
+<div class="section">
+    <table id="tickerTable"></table>
+</div>
+<!-- Loading Popup -->
+<div id="loadingPopup" class="popup-overlay">
+    <div class="popup-box">
+        <h3>Loading Symbols</h3>
+
+        <div class="progress-container">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <p id="progressText">0%</p>
+    </div>
+</div>
+
+<!-- Trade Ticket -->
+<div id="tradePanel" style="
+    border:1px solid #ccc;
+    padding:15px;
+    margin-top:20px;
+    width:300px;
+    background:#f9f9f9;
+    display:none;
+">
+    <h3>Execute Trade</h3>
+
+    <label>Ticker</label>
+    <input id="tradeSymbol" type="text" readonly style="width:100%; margin-bottom:10px;">
+
+    <label>Price</label>
+    <input id="tradePrice" type="number" step="0.01" style="width:100%; margin-bottom:10px;">
+
+    <label>Quantity</label>
+    <input id="tradeQty" type="number" min="1" style="width:100%; margin-bottom:10px;">
+
+    <label>Type</label>
+    <select id="tradeType" style="width:100%; margin-bottom:10px;">
+        <option value="BUY">Buy</option>
+        <option value="SELL">Sell</option>
+    </select>
+
+    <label>Date</label>
+    <input id="tradeDate" type="date" style="width:100%; margin-bottom:10px;">
+
+    <button onclick="submitTrade()" style="
+        width:100%;
+        padding:10px;
+        background:#007bff;
+        color:white;
+        border:none;
+        cursor:pointer;">
+        Submit Trade
+    </button>
+
+    <div id="tradeStatus" style="margin-top:10px; font-weight:bold;"></div>
+</div>
+
+<div class="section">
+    <h2>Update Account Balance</h2>
+    <input id="balanceAmount" placeholder="Balance">
+    <input id="balanceDate" placeholder="YYYY-MM-DD">
+    <button onclick="saveBalance()">Submit Balance</button>
+</div>
+
+<h2>Portfolio</h2>
+<button id="resetPortfolioBtn" style="margin-top:20px; padding:10px;">
+    Reset Portfolio
+</button>
+<table id="portfolioTable" style="width:100%; border-collapse:collapse; margin-top:20px;">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Ticker</th>
+            <th>Type</th>
+            <th>Price</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Unrealized G/L</th>
+            <th>Account Balance</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2 style="margin-top:40px;">Positions</h2>
+
+<table id="positionsTable" style="width:100%; border-collapse:collapse; margin-top:10px;">
+    <thead>
+        <tr>
+            <th>Ticker</th>
+            <th>Qty</th>
+            <th>Avg Cost</th>
+            <th>Current Price</th>
+            <th>Unrealized G/L</th>
+            <th>Market Value</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h3 id="portfolioValue" style="margin-top:20px;"></h3>
+<div id="tradeModal" style="
+    display:none;
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background:rgba(0,0,0,0.5);
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+">
+    <div style="
+        background:#ffffff;
+        padding:16px;
+        width:260px;
+        max-height:360px;
+        overflow-y:auto;
+        border-radius:8px;
+        box-shadow:0 0 10px rgba(0,0,0,0.3);
+        position:relative;
+    ">
+        <!-- Close (X) button -->
+        <button onclick="closeTradeModal()"
+                style="
+                    position:absolute;
+                    top:6px;
+                    right:6px;
+                    background:none;
+                    border:none;
+                    font-size:20px;
+                    font-weight:bold;
+                    cursor:pointer;
+                    line-height:1;
+                ">
+            ×
+        </button>
+
+        <h3 style="margin-top:0; padding-top:20px;">Execute Trade</h3>
+
+        <label>Ticker</label>
+        <input id="modalSymbol" type="text" readonly style="width:100%; margin-bottom:10px;">
+
+        <label>Price</label>
+        <input id="modalPrice" type="number" step="0.01" style="width:100%; margin-bottom:10px;">
+
+        <label>Quantity</label>
+        <input id="modalQty" type="number" min="1" style="width:100%; margin-bottom:10px;">
+
+        <label>Type</label>
+        <select id="modalType" style="width:100%; margin-bottom:10px;">
+            <option value="BUY">Buy</option>
+            <option value="SELL">Sell</option>
+        </select>
+
+        <label>Date</label>
+        <input id="modalDate" type="date" style="width:100%; margin-bottom:10px;">
+
+        <button onclick="submitModalTrade()"
+                style="width:100%; padding:10px; background:#007bff; color:white; border:none; cursor:pointer; margin-top:10px;">
+            Submit Trade
+        </button>
+
+        <button onclick="closeTradeModal()"
+                style="width:100%; padding:10px; background:#ccc; border:none; cursor:pointer; margin-top:10px;">
+            Cancel
+        </button>
+
+        <div id="modalStatus" style="margin-top:10px; font-weight:bold;"></div>
+    </div>
+</div>
+<script>
+
+    document.addEventListener("DOMContentLoaded", () => {
+
+        // ---------------------------------------------------------
+        // Make functions globally accessible for HTML onclick=""
+        // ---------------------------------------------------------
+        window.loadTickers = loadTickers;
+        window.loadChart = loadChart;
+        window.saveTrade = saveTrade;
+        window.saveBalance = saveBalance;
+        window.loadPortfolio = loadPortfolio;
+        document.getElementById("resetPortfolioBtn").addEventListener("click", async () => {
+            if (!confirm("Are you sure you want to reset ALL trades and positions?")) {
+                return;
+            }
+
+            await fetch("/reset-portfolio", {
+                method: "POST"
+            });
+
+            // Clear local JS state
+            trades = [];
+            currentPrices = {};
+            latestBalance = 0;
+
+            // Refresh tables
+            renderPortfolio();
+
+            alert("Portfolio has been reset.");
+        });
+        document.getElementById("openTradeModalBtn").onclick = openTradeModal;
+        loadPortfolioFromDB();
+        window.addEventListener("resize", () => {
+            const chartDiv = document.getElementById("chartContainer");
+            chart.resize(chartDiv.clientWidth, 550);
+        });
+        function openTradeModal() {
+            const ticker = document.getElementById("chartSymbolTitle").textContent.replace("Chart — ", "");
+
+            fetch(`/chart-data/${ticker}`)
+                .then(r => r.json())
+                .then(data => {
+                    const last = data.candles[data.candles.length - 1];
+                    const price = last.close;
+
+                    document.getElementById("modalSymbol").value = ticker;
+                    document.getElementById("modalPrice").value = price;
+                    document.getElementById("modalDate").value = new Date().toISOString().split("T")[0];
+
+                    checkOwnership(ticker);
+
+                    document.getElementById("tradeModal").style.display = "flex";
+                });
+        }
+
+        function submitModalTrade() {
+            const payload = {
+                symbol: document.getElementById("modalSymbol").value,
+                qty: parseInt(document.getElementById("modalQty").value),
+                price: parseFloat(document.getElementById("modalPrice").value),
+                trade_type: document.getElementById("modalType").value,
+                trade_date: document.getElementById("modalDate").value
+            };
+
+            fetch("/trade", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            })
+                .then(r => r.json())
+                .then(res => {
+                    document.getElementById("modalStatus").textContent = res.message || "Trade saved.";
+                })
+                .catch(() => {
+                    document.getElementById("modalStatus").textContent = "Error saving trade.";
+                });
+        }
+
+        function checkOwnership(ticker) {
+            fetch("/portfolio")
+                .then(r => r.json())
+                .then(port => {
+                    const trades = port.trades || [];
+                    let qtyOwned = 0;
+
+                    for (const t of trades) {
+                        if (t.symbol === ticker) {
+                            if (t.trade_type === "BUY") qtyOwned += t.qty;
+                            if (t.trade_type === "SELL") qtyOwned -= t.qty;
+                        }
+                    }
+
+                    const typeSelect = document.getElementById("modalType");
+
+                    if (qtyOwned > 0) {
+                        typeSelect.innerHTML = "<option value='BUY'>Buy</option><option value='SELL'>Sell</option>";
+                    } else {
+                        typeSelect.innerHTML = "<option value='BUY'>Buy</option>";
+                    }
+                });
+        }
+        // ---------------------------------------------------------
+        // Load Scanner Button
+        // ---------------------------------------------------------
+        //const loadBtn = document.getElementById("loadScannerBtn");
+        //loadBtn.addEventListener("click", () => {
+        //    startScannerProgress();
+        //});
+
+        function showLoadingPopup() {
+            document.getElementById("loadingPopup").style.display = "flex";
+            updateProgress(0);
+        }
+
+        function hideLoadingPopup() {
+            document.getElementById("loadingPopup").style.display = "none";
+        }
+
+        function updateProgress(percent) {
+            const bar = document.getElementById("progressBar");
+            const text = document.getElementById("progressText");
+
+            bar.style.width = percent + "%";
+            text.textContent = percent + "%";
+        }
+
+        async function loadScannerData() {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress = Math.min(progress + 5, 95);
+                updateProgress(progress);
+            }, 150);
+
+            try {
+                const response = await fetch("/tickers");
+                const data = await response.json();
+
+                clearInterval(interval);
+                updateProgress(100);
+
+                setTimeout(() => hideLoadingPopup(), 300);
+
+                console.log("Scanner data:", data);
+
+            } catch (err) {
+                clearInterval(interval);
+                updateProgress(100);
+                setTimeout(() => hideLoadingPopup(), 300);
+                console.error("Error loading scanner:", err);
+            }
+        }
+
+        let chart, candleSeries, volumeSeries, medianSeries;
+
+        // ---------------------------------------------------------
+        // Load Tickers
+        // ---------------------------------------------------------
+        function loadTickers() {
+            fetch("/tickers")
+                .then(r => r.json())
+                .then(data => {
+                    let html = "<tr><th>Symbol</th><th>Price</th><th>% Change</th><th>Year High</th><th>Year Low</th><th>Median Var</th></tr>";
+                    data.forEach(row => {
+                        html += `
+                                                    <tr>
+                                                        <td class="clickable" onclick="loadChart('${row.symbol}')">${row.symbol}</td>
+                                                        <td>${row.price}</td>
+                                                        <td>${row.percent_change}</td>
+                                                        <td>${row.year_high}</td>
+                                                        <td>${row.year_low}</td>
+                                                        <td>${row.median_variance}</td>
+                                                    </tr>`;
+                    });
+                    document.getElementById("tickerTable").innerHTML = html;
+                });
+        }
+
+        // ---------------------------------------------------------
+        // Initialize Chart
+        // ---------------------------------------------------------
+        function initChart() {
+            const chartDiv = document.getElementById("chartContainer");
+            chartDiv.innerHTML = "";
+
+            chart = LightweightCharts.createChart(chartDiv, {
+                height: 550,
+                layout: { background: { color: "#ffffff" }, textColor: "#000" },
+                grid: { vertLines: { color: "#eee" }, horLines: { color: "#eee" } },
+
+                // ⭐ Candlestick scale (main chart)
+                rightPriceScale: {
+                    scaleMargins: {
+                        top: 0.05,
+                        bottom: 0.18
+                    }
+                }
+            });
+
+            candleSeries = chart.addCandlestickSeries();
+
+            // ⭐ Volume on its own scale
+            volumeSeries = chart.addHistogramSeries({
+                color: "#26a69a",
+                priceFormat: { type: "volume" },
+                priceScaleId: "volume"
+            });
+
+            // ⭐ TradingView-style volume pane height
+            chart.priceScale("volume").applyOptions({
+                scaleMargins: {
+                    top: 0.88,   // ~12% volume pane
+                    bottom: 0
+                }
+            });
+
+            medianSeries = chart.addLineSeries({
+                color: "orange",
+                lineWidth: 2
+            });
+        }
+
+        // ---------------------------------------------------------
+        // Load Chart Data
+        // ---------------------------------------------------------
+        function loadChart(symbol) {
+            const chartDiv = document.getElementById("chartContainer");
+            document.getElementById("chartSymbolTitle").textContent = `Chart — ${symbol}`;
+            // Wait for DOM to settle
+            requestAnimationFrame(() => {
+                initChart();
+
+                fetch(`/chart-data/${symbol}`)
+                    .then(r => r.json())
+                    .then(data => {
+
+                        // Candles
+                        let candles = data.candles.map(day => ({
+                            time: day.date,
+                            open: day.open,
+                            high: day.high,
+                            low: day.low,
+                            close: day.close
+                        }));
+                        candleSeries.setData(candles);
+
+                        // Volume
+                        let volumes = data.candles.map(day => ({
+                            time: day.date,
+                            value: day.volume,
+                            color: day.close >= day.open ? "#4caf50" : "#f44336"
+                        }));
+                        volumeSeries.setData(volumes);
+
+                        // Median line
+                        let medianLineData = data.median_25.map(m => ({
+                            time: m.date,
+                            value: m.value
+                        }));
+                        medianSeries.setData(medianLineData);
+
+                        // ⭐ FINAL FIX: resize AFTER data is drawn
+                        requestAnimationFrame(() => {
+                            chart.resize(chartDiv.clientWidth, 550);
+                        });
+                        chart.timeScale().fitContent();
+                        document.getElementById("chartSymbolTitle").scrollIntoView({ behavior: "smooth" });
+                    });
+            });
+
+        }
+
+        function startScannerProgress() {
+            showLoadingPopup();
+            updateProgress(0);
+
+            const evtSource = new EventSource("/scanner-progress");
+
+            evtSource.onmessage = (event) => {
+                const percent = Number(event.data);
+                updateProgress(percent);
+
+                if (percent >= 100) {
+                    evtSource.close();
+                    setTimeout(() => hideLoadingPopup(), 300);
+                }
+            };
+
+            evtSource.onerror = () => {
+                console.error("SSE connection lost");
+                evtSource.close();
+                hideLoadingPopup();
+            };
+        }
+        // ---------------------------------------------------------
+        // Save Trade
+        // ---------------------------------------------------------
+        function saveTrade() {
+            let payload = {
+                symbol: document.getElementById("tradeSymbol").value,
+                qty: Number(document.getElementById("tradeQty").value),
+                price: Number(document.getElementById("tradePrice").value),
+                trade_type: document.getElementById("tradeType").value,
+                trade_date: document.getElementById("tradeDate").value
+            };
+
+            fetch("/trade", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(r => r.json()).then(alert);
+        }
+
+        // ---------------------------------------------------------
+        // Save Balance
+        // ---------------------------------------------------------
+        function saveBalance() {
+            let payload = {
+                balance: Number(document.getElementById("balanceAmount").value),
+                update_date: document.getElementById("balanceDate").value
+            };
+
+            fetch("/balance", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(r => r.json()).then(alert);
+        }
+
+        // ---------------------------------------------------------
+        // Load Portfolio
+        // ---------------------------------------------------------
+        function loadPortfolio() {
+            fetch("/portfolio")
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById("portfolioOutput").textContent =
+                        JSON.stringify(data, null, 4);
+                });
+        }
+
+    });
+    // Called when user clicks a ticker in your table
+    function openTradeTicket(ticker, currentPrice) {
+        document.getElementById("tradeSymbol").value = ticker;
+        document.getElementById("tradePrice").value = currentPrice;
+
+        // Auto-fill today's date
+        document.getElementById("tradeDate").value =
+            new Date().toISOString().split("T")[0];
+
+        // Scroll into view
+        document.getElementById("tradePanel")
+            .scrollIntoView({ behavior: "smooth" });
+    }
+
+    // Submit trade to backend
+    function submitTrade() {
+        const payload = {
+            symbol: document.getElementById("tradeSymbol").value,
+            qty: parseInt(document.getElementById("tradeQty").value),
+            price: parseFloat(document.getElementById("tradePrice").value),
+            trade_type: document.getElementById("tradeType").value,
+            trade_date: document.getElementById("tradeDate").value
+        };
+
+        fetch("/trade", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        })
+            .then(r => r.json())
+            .then(res => {
+                document.getElementById("tradeStatus").textContent =
+                    res.message || "Trade saved.";
+            })
+            .catch(err => {
+                document.getElementById("tradeStatus").textContent =
+                    "Error saving trade.";
+            });
+    }
+    function submitModalTrade() {
+        const payload = {
+            symbol: document.getElementById("modalSymbol").value,
+            qty: parseInt(document.getElementById("modalQty").value),
+            price: parseFloat(document.getElementById("modalPrice").value),
+            trade_type: document.getElementById("modalType").value,
+            trade_date: document.getElementById("modalDate").value
+        };
+
+        fetch("/trade", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        })
+            .then(r => r.json())
+            .then(res => {
+                document.getElementById("modalStatus").textContent =
+                    res.message || "Trade saved.";
+                loadPortfolioFromDB();
+            })
+            .catch(() => {
+                document.getElementById("modalStatus").textContent =
+                    "Error saving trade.";
+            });
+    }
+    function closeTradeModal() {
+        document.getElementById("tradeModal").style.display = "none";
+        document.getElementById("modalStatus").textContent = "";
+    }
+    let trades = [];
+    let latestBalance = 0;
+    let currentPrices = {};   // filled from chart-data/<ticker>
+
+
+    // ---------------------------------------------------------
+    // Load trades + latest balance from your Flask DB
+    // ---------------------------------------------------------
+    async function loadPortfolioFromDB() {
+        const res = await fetch("/portfolio");
+        const data = await res.json();
+
+        trades = data.trades.map(t => ({
+            symbol: t.symbol,
+            qty: Number(t.qty),
+            price: Number(t.price),
+            type: t.trade_type,
+            date: t.trade_date
+        }));
+
+        latestBalance = Number(data.latest_balance.balance || 0);
+
+        await loadCurrentPrices();
+        renderPortfolio();
+    }
+
+
+    // ---------------------------------------------------------
+    // Load current prices using your existing chart-data endpoint
+    // ---------------------------------------------------------
+    async function loadCurrentPrices() {
+        const symbols = [...new Set(trades.map(t => t.symbol))];
+
+        for (const sym of symbols) {
+            const res = await fetch(`/chart-data/${sym}`);
+            const data = await res.json();
+
+            if (data.candles && data.candles.length > 0) {
+                const last = data.candles[data.candles.length - 1];
+                currentPrices[sym] = Number(last.close);
+            }
+        }
+    }
+
+
+    // ---------------------------------------------------------
+    // Unrealized Gain/Loss per trade
+    // ---------------------------------------------------------
+    function unrealizedGL(trade) {
+        const current = currentPrices[trade.symbol] || trade.price;
+        return (current - trade.price) * trade.qty;
+    }
+
+
+    // ---------------------------------------------------------
+    // Running account balance (starting from DB latest balance)
+    // ---------------------------------------------------------
+    function computeRunningBalance() {
+        let balance = latestBalance;
+
+        // Sort trades by date
+        const sorted = [...trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        const balances = [];
+
+        sorted.forEach(trade => {
+            const total = trade.price * trade.qty;
+            if (trade.type === "BUY") balance -= total;
+            else balance += total;
+            balances.push(balance);
+        });
+
+        return balances;
+    }
+
+
+    // ---------------------------------------------------------
+    // Build positions (qty + avg cost)
+    // ---------------------------------------------------------
+    function buildPositions() {
+        let positions = {};
+
+        trades.forEach(t => {
+            if (!positions[t.symbol]) {
+                positions[t.symbol] = { qty: 0, cost: 0 };
+            }
+
+            if (t.type === "BUY") {
+                positions[t.symbol].cost =
+                    ((positions[t.symbol].qty * positions[t.symbol].cost) +
+                        (t.qty * t.price)) /
+                    (positions[t.symbol].qty + t.qty);
+
+                positions[t.symbol].qty += t.qty;
+
+            } else if (t.type === "SELL") {
+                positions[t.symbol].qty -= t.qty;
+
+                // Remove position entirely if qty hits zero
+                if (positions[t.symbol].qty <= 0) {
+                    delete positions[t.symbol];
+                }
+            }
+        });
+
+        return positions;
+    }
+
+
+    // ---------------------------------------------------------
+    // Render Portfolio Table
+    // ---------------------------------------------------------
+    function renderPortfolioTable() {
+        const tbody = document.querySelector("#portfolioTable tbody");
+        tbody.innerHTML = "";
+
+        const sorted = [...trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+        const balances = computeRunningBalance();
+
+        sorted.forEach((trade, i) => {
+            const total = trade.price * trade.qty;
+            const gl = unrealizedGL(trade);
+            const balance = balances[i];
+
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+            <td>${trade.date}</td>
+            <td>${trade.symbol}</td>
+            <td>${trade.type}</td>
+            <td>${trade.price.toFixed(2)}</td>
+            <td>${trade.qty}</td>
+            <td>${total.toFixed(2)}</td>
+            <td style="color:${gl >= 0 ? 'green' : 'red'};">${gl.toFixed(2)}</td>
+            <td>${balance.toFixed(2)}</td>
+        `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+
+    // ---------------------------------------------------------
+    // Render Positions Table
+    // ---------------------------------------------------------
+    function renderPositionsTable() {
+        const tbody = document.querySelector("#positionsTable tbody");
+        tbody.innerHTML = "";
+
+        const positions = buildPositions();
+        let totalValue = 0;
+
+        Object.keys(positions).forEach(symbol => {
+            const pos = positions[symbol];
+            const current = currentPrices[symbol] || pos.cost;
+            const marketValue = pos.qty * current;
+            const gl = (current - pos.cost) * pos.qty;
+
+            totalValue += marketValue;
+
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+            <td>${symbol}</td>
+            <td>${pos.qty}</td>
+            <td>${pos.cost.toFixed(2)}</td>
+            <td>${current.toFixed(2)}</td>
+            <td style="color:${gl >= 0 ? 'green' : 'red'};">${gl.toFixed(2)}</td>
+            <td>${marketValue.toFixed(2)}</td>
+        `;
+
+            tbody.appendChild(row);
+        });
+
+        document.getElementById("portfolioValue").textContent =
+            "Total Portfolio Value: $" + totalValue.toFixed(2);
+    }
+
+
+    // ---------------------------------------------------------
+    // Render Everything
+    // ---------------------------------------------------------
+    function renderPortfolio() {
+        renderPortfolioTable();
+        renderPositionsTable();
+    }
+</script>
+<style>
+    body {
+        font-family: Arial;
+        margin: 20px;
+    }
+
+    .section {
+        margin-bottom: 40px;
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+    }
+
+    .chart-container {
+        width: 100%;
+    }
+
+    .chart-container {
+        width: 100%;
+        display: block;
+        position: relative;
+    }
+
+    #chartContainer {
+        width: 100%;
+        height: 550px;
+        display: block;
+        position: relative;
+    }
+
+    .clickable {
+        cursor: pointer;
+        color: blue;
+    }
+    /* Popup overlay */
+    .popup-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.6);
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+
+    /* Popup box */
+    .popup-box {
+        background: white;
+        padding: 25px;
+        width: 300px;
+        border-radius: 8px;
+        text-align: center;
+        box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    }
+
+    /* Progress bar container */
+    .progress-container {
+        width: 100%;
+        background: #ddd;
+        height: 20px;
+        border-radius: 10px;
+        margin-top: 15px;
+    }
+
+    /* Actual progress bar */
+    .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: #4caf50;
+        border-radius: 10px;
+        transition: width 0.2s ease;
+    }
+</style>
+{% endblock search_results %}
